@@ -1,0 +1,15 @@
+{
+    "check_interval_seconds": 60,
+    "ping_target": "",
+    "webhook": {
+        "url": ""
+    },
+    "smtp": {
+        "host": "",
+        "port": "",
+        "username": "",
+        "password": "",
+        "sender": "",
+        "receiver": ""
+    }
+}

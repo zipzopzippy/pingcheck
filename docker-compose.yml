@@ -1,0 +1,9 @@
+services:
+  pingcheck:
+    build: .
+    container_name: pingcheck
+    restart: unless-stopped
+    volumes:
+      - ./:/pingcheck
+    cap_add:
+      - NET_RAW
