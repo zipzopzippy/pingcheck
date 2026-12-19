@@ -44,7 +44,7 @@ def create_message(success: bool, fail_timestamp: datetime):
     msg.content = (f"Home Internet: outage {"resolved ✅" if success else "detected ❌"}\n"
                    f"Start Time: {fail_timestamp:{friendly_ts_fmt}}\n")
 
-    if fail_timestamp is not None:
+    if success:
         total_s = int((now - fail_timestamp).total_seconds())
         h, r = divmod(total_s, 3600)
         m, s = divmod(r, 60)
