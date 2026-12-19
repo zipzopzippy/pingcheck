@@ -10,11 +10,11 @@ class WebhookConfig(BaseModel):
 
 class SmtpConfig(BaseModel):
     host: str
-    port: int = 587
+    port: int = 465
     username: str | None = None
     password: SecretStr | None = None
-    sender: str | None = None
-    receiver: str | None = None
+    sender: str
+    receiver: str
 
 
 class AppConfig(BaseModel):
@@ -22,6 +22,7 @@ class AppConfig(BaseModel):
 
     check_interval_seconds: int = 30
     ping_target: str
+    tz: str = "Australia/Melbourne"
 
     webhook: WebhookConfig | None = None
     @property

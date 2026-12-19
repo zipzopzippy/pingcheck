@@ -1,7 +1,7 @@
 import requests, subprocess, time, logging, smtplib, ssl
 from datetime import datetime
 from email.message import EmailMessage
-from typing import Literal
+from zoneinfo import ZoneInfo
 from dataclasses import dataclass
 from logging.handlers import RotatingFileHandler
 from config import init_config, get_config
@@ -35,19 +35,20 @@ def ping(address: str):
         raise RuntimeError("ping binary is missing")
     return result.returncode == 0
 
-def create_message(success: bool, fail_timestamp: datetime | None):
+def create_message(success: bool, fail_timestamp: datetime):
+    config = get_config()
     friendly_ts_fmt = "%-I:%M %p on %a %d/%m/%Y"
-    now = datetime.now()
+    now = datetime.now(ZoneInfo(config.tz))
     msg = Message()
     msg.subject = f"Internet Outage {"Resolved ✅" if success else "Detected ❌"}"
     msg.content = (f"Home Internet: outage {"resolved ✅" if success else "detected ❌"}\n"
-                   f"Start Time: {now:{friendly_ts_fmt}}\n")
+                   f"Start Time: {fail_timestamp:{friendly_ts_fmt}}\n")
 
     if fail_timestamp is not None:
         total_s = int((now - fail_timestamp).total_seconds())
         h, r = divmod(total_s, 3600)
         m, s = divmod(r, 60)
-        msg.content += (f"End Time: {fail_timestamp:{friendly_ts_fmt}}\n"
+        msg.content += (f"End Time: {now:{friendly_ts_fmt}}\n"
                         f"Duration: {h}h {m}m {s}s")
     return msg
 
@@ -80,12 +81,14 @@ def notify_email(message: Message):
         server.login(smtp.username, smtp.password.get_secret_value())
         server.send_message(email)
 
-def alert(success: bool, fail_timestamp: datetime | None):
+def alert(success: bool, fail_timestamp: datetime | None = None):
+    config = get_config()
+    if not config.webhook_enabled and not config.email_enabled: return
     alert_type = "success" if success else "failure"
     log.debug("%s notification(s) sending...", alert_type)
     msg = create_message(success, fail_timestamp)
-    notify_discord(msg)
-    notify_email(msg)
+    if config.webhook_enabled: notify_discord(msg)
+    if config.email_enabled: notify_email(msg)
     log.info("%s notification(s) sent", alert_type)
 
 def main():
@@ -105,9 +108,9 @@ def main():
         else:
             log.warning("ping failed")
             if not ping_fail_state:
+                ping_fail_time = datetime.now(ZoneInfo(config.tz))
                 alert(success, ping_fail_time)
                 ping_fail_state = True
-                ping_fail_time = datetime.now()
         time.sleep(config.check_interval_seconds)
 
 if __name__ == "__main__":
